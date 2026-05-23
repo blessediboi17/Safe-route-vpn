@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeRoute VPN — West Africa</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --panel: #0a1520;
+    --border: #1a2d3d;
+    --accent: #00e5a0;
+    --accent2: #0099ff;
+    --danger: #ff4444;
+    --warn: #ffaa00;
+    --text: #e0eaf4;
+    --muted: #4a6a80;
+    --glow: 0 0 30px rgba(0,229,160,0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glowing orb */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0,229,160,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    animation: pulse-orb 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-orb {
+    0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0 24px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(0,229,160,0.4);
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span {
+    color: var(--accent);
+  }
+
+  .signal-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 24px;
+  }
+
+  .signal-bars .bar {
+    width: 5px;
+    background: var(--muted);
+    border-radius: 2px;
+    transition: background 0.3s;
+  }
+
+  .signal-bars .bar:nth-child(1) { height: 6px; }
+  .signal-bars .bar:nth-child(2) { height: 10px; }
+  .signal-bars .bar:nth-child(3) { height: 15px; }
+  .signal-bars .bar:nth-child(4) { height: 20px; }
+
+  .signal-bars.active .bar { background: var(--accent); }
+  .signal-bars.active .bar:nth-child(4) { background: var(--accent); animation: signal-flash 1s ease-in-out infinite; }
+
+  @keyframes signal-flash {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* Status card */
+  .status-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .status-card.connected::before { opacity: 1; }
+
+  .vpn-button-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 24px;
+  }
+
+  .vpn-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    transition: border-color 0.5s;
+  }
+
+  .vpn-ring.outer {
+    animation: none;
+  }
+
+  .vpn-ring.mid {
+    inset: 12px;
+    border-color: rgba(0,229,160,0.1);
+  }
+
+  .connected .vpn-ring.outer {
+    border-color: rgba(0,229,160,0.3);
+    animation: rotate-ring 8s linear infinite;
+    border-style: dashed;
+  }
+
+  .connected .vpn-ring.mid {
+    border-color: rgba(0,229,160,0.2);
+    animation: rotate-ring 5s linear infinite reverse;
+  }
+
+  @keyframes rotate-ring {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .vpn-btn {
+    position: absolute;
+    inset: 24px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #0d1e2e, #091520);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.4s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vpn-btn:hover {
+    transform: scale(1.04);
+    border-color: var(--accent);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 30px rgba(0,229,160,0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  .vpn-btn:active { transform: scale(0.97); }
+
+  .vpn-btn .power-icon {
+    font-size: 32px;
+    transition: all 0.4s;
+  }
+
+  .vpn-btn .btn-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color 0.4s;
+  }
+
+  .status-card.connected .vpn-btn {
+    border-color: var(--accent);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 40px rgba(0,229,160,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  .status-card.connected .vpn-btn .btn-label { color: var(--accent); }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    transition: all 0.5s;
+  }
+
+  .status-badge .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.4s;
+  }
+
+  .status-card.connected .status-badge {
+    border-color: rgba(0,229,160,0.3);
+    color: var(--accent);
+    background: rgba(0,229,160,0.05);
+  }
+
+  .status-card.connected .status-badge .dot {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: dot-pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes dot-pulse {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  .status-label { color: var(--muted); font-size: 13px; }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.4s;
+  }
+
+  .stat-value.active { color: var(--accent); }
+  .stat-sub { font-size: 10px; color: var(--muted); }
+
+  /* Server selector */
+  .section-title {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+
+  .server-list {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .server-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .server-item:last-child { border-bottom: none; }
+  .server-item:hover { background: rgba(255,255,255,0.03); }
+  .server-item.selected { background: rgba(0,229,160,0.06); }
+
+  .flag {
+    font-size: 22px;
+    width: 32px;
+    text-align: center;
+  }
+
+  .server-info { flex: 1; }
+
+  .server-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .server-detail {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .server-ping {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(0,229,160,0.08);
+    color: var(--accent);
+  }
+
+  .server-ping.slow {
+    background: rgba(255,170,0,0.08);
+    color: var(--warn);
+  }
+
+  .server-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    transition: all 0.3s;
+  }
+
+  .server-item.selected .server-check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  /* Protocol selector */
+  .protocol-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .proto-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .proto-btn:hover { border-color: var(--muted); }
+
+  .proto-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.07);
+  }
+
+  .proto-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .proto-btn.selected .proto-name { color: var(--accent); }
+
+  .proto-desc {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  /* Features */
+  .features-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .feature-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .feature-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .feature-icon { font-size: 18px; }
+
+  .feature-name {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 1px;
+  }
+
+  .feature-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .toggle {
+    width: 36px;
+    height: 20px;
+    background: var(--border);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .toggle.on { background: var(--accent); }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: white;
+    transition: transform 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .toggle.on::after { transform: translateX(16px); }
+
+  /* Data usage bar */
+  .usage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .usage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .usage-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .usage-amount {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .usage-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .usage-bar-fill {
+    height: 100%;
+    width: 34%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 999px;
+    transition: width 1s ease;
+  }
+
+  .usage-split {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .up { color: var(--accent2); }
+  .down { color: var(--accent); }
+
+  /* Connection log */
+  .log-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+
+  .log-entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+  }
+
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-time { color: var(--muted); width: 45px; flex-shrink: 0; }
+  .log-msg { flex: 1; color: var(--text); opacity: 0.7; }
+  .log-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .log-dot.ok { background: var(--accent); }
+  .log-dot.info { background: var(--accent2); }
+  .log-dot.warn { background: var(--warn); }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    padding-top: 8px;
+  }
+
+  /* Connecting animation overlay */
+  .connecting-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5,10,14,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    backdrop-filter: blur(8px);
+  }
+
+  .connecting-overlay.show { display: flex; }
+
+  .spinner {
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .connecting-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .connecting-sub {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Notification toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5), 0 0 20px rgba(0,229,160,0.2);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in { animation: fadeIn 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">Safe<span>Route</span></div>
+    </div>
+    <div class="signal-bars" id="signalBars">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+  </header>
+
+  <!-- Main VPN Button -->
+  <div class="status-card animate-in" id="statusCard">
+    <div class="vpn-button-wrap">
+      <div class="vpn-ring outer"></div>
+      <div class="vpn-ring mid"></div>
+      <button class="vpn-btn" id="vpnBtn" onclick="toggleVPN()">
+        <span class="power-icon" id="powerIcon">⏻</span>
+        <span class="btn-label" id="btnLabel">TAP TO CONNECT</span>
+      </button>
+    </div>
+
+    <div class="status-badge" id="statusBadge">
+      <div class="dot"></div>
+      <span id="statusText">NOT PROTECTED</span>
+    </div>
+    <div class="status-label" id="statusLabel">Your connection is unencrypted</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row animate-in">
+    <div class="stat-card">
+      <div class="stat-label">⬇ Download</div>
+      <div class="stat-value" id="dlSpeed">—</div>
+      <div class="stat-sub">Mbps</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">⬆ Upload</div>
+      <div class="stat-value" id="ulSpeed">—</div>
+      <div class="stat-sub">Mbps</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">📡 Ping</div>
+      <div class="stat-value" id="pingVal">—</div>
+      <div class="stat-sub">ms</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">⏱ Session</div>
+      <div class="stat-value" id="sessionTime">—</div>
+      <div class="stat-sub">hh:mm:ss</div>
+    </div>
+  </div>
+
+  <!-- Server Selection -->
+  <div class="section-title animate-in">Select Server</div>
+  <div class="server-list animate-in" id="serverList">
+
+    <div class="server-item selected" data-id="0" onclick="selectServer(0)">
+      <div class="flag">🇳🇬</div>
+      <div class="server-info">
+        <div class="server-name">Nigeria — Lagos</div>
+        <div class="server-detail">MTN · Airtel · Glo · 9mobile</div>
+      </div>
+      <div class="server-ping">28ms</div>
+      <div class="server-check">✓</div>
+    </div>
+
+    <div class="server-item" data-id="1" onclick="selectServer(1)">
+      <div class="flag">🇬🇭</div>
+      <div class="server-info">
+        <div class="server-name">Ghana — Accra</div>
+        <div class="server-detail">MTN · AirtelTigo · Vodafone</div>
+      </div>
+      <div class="server-ping">41ms</div>
+      <div class="server-check"></div>
+    </div>
+
+    <div class="server-item" data-id="2" onclick="selectServer(2)">
+      <div class="flag">🇸🇳</div>
+      <div class="server-info">
+        <div class="server-name">Sénégal — Dakar</div>
+        <div class="server-detail">Orange · Free · Expresso</div>
+      </div>
+      <div class="server-ping">55ms</div>
+      <div class="server-check"></div>
+    </div>
+
+    <div class="server-item" data-id="3" onclick="selectServer(3)">
+      <div class="flag">🇨🇮</div>
+      <div class="server-info">
+        <div class="server-name">Côte d'Ivoire — Abidjan</div>
+        <div class="server-detail">Orange · MTN · Moov</div>
+      </div>
+      <div class="server-ping slow">89ms</div>
+      <div class="server-check"></div>
+    </div>
+
+    <div class="server-item" data-id="4" onclick="selectServer(4)">
+      <div class="flag">🇰🇪</div>
+      <div class="server-info">
+        <div class="server-name">Kenya — Nairobi</div>
+        <div class="server-detail">Safaricom · Airtel · Telkom</div>
+      </div>
+      <div class="server-ping">62ms</div>
+      <div class="server-check"></div>
+    </div>
+
+    <div class="server-item" data-id="5" onclick="selectServer(5)">
+      <div class="flag">🇳🇱</div>
+      <div class="server-info">
+        <div class="server-name">Netherlands — Amsterdam</div>
+        <div class="server-detail">Low latency · High bandwidth</div>
+      </div>
+      <div class="server-ping">120ms</div>
+      <div class="server-check"></div>
+    </div>
+
+  </div>
+
+  <!-- Protocol -->
+  <div class="section-title animate-in">Tunnel Protocol</div>
+  <div class="protocol-row animate-in">
+    <div class="proto-btn selected" onclick="selectProto(this, 'WireGuard')">
+      <div class="proto-name">WireGuard</div>
+      <div class="proto-desc">FASTEST</div>
+    </div>
+    <div class="proto-btn" onclick="selectProto(this, 'OpenVPN TCP')">
+      <div class="proto-name">OpenVPN</div>
+      <div class="proto-desc">TCP / PORT 443</div>
+    </div>
+    <div class="proto-btn" onclick="selectProto(this, 'V2Ray TLS')">
+      <div class="proto-name">V2Ray</div>
+      <div class="proto-desc">STEALTH TLS</div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="section-title animate-in">Security Features</div>
+  <div class="features-grid animate-in">
+    <div class="feature-card">
+      <div class="feature-left">
+    
